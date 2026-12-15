@@ -1,0 +1,28 @@
+body {
+  font-family: sans-serif;
+  max-width: 960px;
+  margin: 2rem auto;
+  padding: 0 1rem;
+}
+
+h1 { margin-bottom: 1rem; }
+
+.tabs button {
+  padding: .5rem 1rem;
+  margin-right: .3rem;
+  cursor: pointer;
+}
+
+.tab { display: none; }
+.tab.active { display: block; }
+
+pre {
+  background: #f4f4f4;
+  padding: 1rem;
+  overflow: auto;
+  white-space: pre-wrap;
+  word-break: break-word;
+  border-radius: 4px;
+}
+
+.actions { margin: .5rem 0; }
