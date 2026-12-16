@@ -1,10 +1,12 @@
 <!doctype html>
 <html lang="ru">
+
 <head>
   <meta charset="utf-8">
   <title>Сервис обработки документов</title>
   <link rel="stylesheet" href="/static/style.css">
 </head>
+
 <body>
   <h1>Сервис обработки документов</h1>
 
@@ -14,14 +16,14 @@
   </div>
 
   <section id="convert" class="tab active">
-  <h2>Конвертация</h2>
-  <input type="file" id="cfile">
-  <select id="target" disabled>
-    <option>Сначала выберите файл</option>
-  </select>
-  <button id="do-convert">Конвертировать</button>
-  <pre id="cout">—</pre>
-</section>
+    <h2>Конвертация</h2>
+    <input type="file" id="cfile">
+    <select id="target" disabled>
+      <option>Сначала выберите файл</option>
+    </select>
+    <button id="do-convert">Конвертировать</button>
+    <pre id="cout">—</pre>
+  </section>
 
   <section id="reg" class="tab">
     <h2>Регламент → BPMN / чек-лист / код</h2>
@@ -38,4 +40,5 @@
 
   <script src="/static/app.js"></script>
 </body>
+
 </html>

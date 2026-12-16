@@ -1,6 +1,5 @@
 from app.model import ProcessModel
 
-
 def to_markdown(p: ProcessModel) -> str:
     rows = ["| № | Пункт | Ответственный | SLA | Отметка |",
             "|---|-------|---------------|-----|---------|"]

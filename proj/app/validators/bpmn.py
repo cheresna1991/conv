@@ -7,10 +7,13 @@ def validate(xml: bytes) -> list[str]:
 
     errors = []
     for line in text.splitlines():
-        if "sequenceFlow" not in line:
-            continue
-        for attr in ("sourceRef", "targetRef"):
-            ref = line.split(f'{attr}="')[1].split('"')[0]
+        if "sequenceFlow" in line:
+            for attr in ("sourceRef", "targetRef"):
+                ref = line.split(f'{attr}="')[1].split('"')[0]
+                if ref not in ids:
+                    errors.append(f"{attr}: {ref} не найден")
+        if "attachedToRef" in line:
+            ref = line.split('attachedToRef="')[1].split('"')[0]
             if ref not in ids:
-                errors.append(f"{attr}: {ref} не найден")
+                errors.append(f"attachedToRef: {ref} не найден")
     return errors
