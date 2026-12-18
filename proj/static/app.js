@@ -13,6 +13,8 @@ document.querySelectorAll('.tabs button').forEach(btn => {
 $('cfile').onchange = async () => {
   const file = $('cfile').files[0];
   const sel = $('target');
+
+  sel.innerHTML = '';
   if (!file) {
     sel.disabled = true;
     return;
@@ -22,26 +24,24 @@ $('cfile').onchange = async () => {
   fd.append('file', file);
 
   const res = await fetch('/formats', { method: 'POST', body: fd });
-  const { targets } = await res.json();
+  const data = await res.json();
 
-  sel.innerHTML = '';
-
-  if (!targets.length) {
-    sel.innerHTML = '<option>Формат не поддерживается</option>';
+  if (data.targets.length === 0) {
+    sel.innerHTML = '<option>нельзя</option>';
     sel.disabled = true;
-    $('cout').textContent = 'Для этого файла конвертация недоступна.';
+    $('cout').textContent = 'этот файл не конвертирую';
     return;
   }
 
-  targets.forEach(t => {
-    const o = document.createElement('option');
-    o.value = t;
-    o.textContent = '→ ' + t.toUpperCase();
-    sel.appendChild(o);
-  });
+  for (const t of data.targets) {
+    const opt = document.createElement('option');
+    opt.value = t;
+    opt.textContent = '→ ' + t.toUpperCase();
+    sel.appendChild(opt);
+  }
 
   sel.disabled = false;
-  $('cout').textContent = 'Доступно: ' + targets.join(', ');
+  $('cout').textContent = data.targets.join(', ');
 };
 
 $('do-convert').onclick = async () => {
@@ -55,7 +55,7 @@ $('do-convert').onclick = async () => {
   const res = await fetch('/convert', { method: 'POST', body: fd });
 
   if (!res.ok) {
-    $('cout').textContent = 'Ошибка: ' + await res.text();
+    $('cout').textContent = 'ошибка: ' + await res.text();
     return;
   }
 
@@ -64,7 +64,8 @@ $('do-convert').onclick = async () => {
   a.href = URL.createObjectURL(blob);
   a.download = file.name.replace(/\.[^.]+$/, '') + '.' + $('target').value;
   a.click();
-  $('cout').textContent = 'Готово: ' + a.download;
+
+  $('cout').textContent = 'готово';
 };
 
 $('parse').onclick = async () => {
@@ -77,14 +78,19 @@ $('parse').onclick = async () => {
   const res = await fetch('/parse', { method: 'POST', body: fd });
   model = await res.json();
 
-  $('steps').textContent = model.steps
-    .map(s => `${s.id} [${s.type}] ${s.name} ${s.sla || ''} ${s.actor || ''}`)
-    .join('\n');
+  let text = '';
+  for (const s of model.steps) {
+    text += `${s.id} [${s.type}] ${s.name} ${s.sla || ''} ${s.actor || ''}\n`;
+  }
+  $('steps').textContent = text;
 };
 
 document.querySelectorAll('[data-gen]').forEach(btn => {
   btn.onclick = async () => {
-    if (!model) return alert('Сначала разбери файл');
+    if (!model) {
+      alert('сначала разбери файл');
+      return;
+    }
 
     const res = await fetch('/generate/' + btn.dataset.gen, {
       method: 'POST',
@@ -100,7 +106,8 @@ document.querySelectorAll('[data-gen]').forEach(btn => {
       a.click();
       $('rout').textContent = await blob.text();
     } else {
-      $('rout').textContent = JSON.stringify(await res.json(), null, 2);
+      const data = await res.json();
+      $('rout').textContent = JSON.stringify(data, null, 2);
     }
   };
 });

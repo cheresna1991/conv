@@ -2,23 +2,19 @@ from app.model import ProcessModel
 
 
 def to_python(p: ProcessModel) -> str:
-    sla = [s for s in p.steps if s.sla]
-    lines = [
-        "from datetime import timedelta",
-        "from isodate import parse_duration",
-        "",
-        f"# Сгенерировано: {p.name}",
-        "SLA = {",
-    ]
-    for s in sla:
-        lines.append(f'    "{s.id}": "{s.sla}",  # {s.name}')
-    lines += [
-        "}",
-        "",
-        "def check_sla(step_id: str, elapsed: timedelta) -> bool:",
-        "    return elapsed <= parse_duration(SLA[step_id])",
-    ]
-    return "\n".join(lines)
+    rows = []
+    for s in p.steps:
+        if s.sla:
+            rows.append(f'    "{s.id}": "{s.sla}",  # {s.name}')
+
+    return (
+        "from datetime import timedelta\n"
+        "from isodate import parse_duration\n\n"
+        f"# {p.name}\n"
+        "SLA = {\n" + "\n".join(rows) + "\n}\n\n"
+        "def check_sla(step_id, elapsed):\n"
+        "    return elapsed <= parse_duration(SLA[step_id])\n"
+    )
 
 
 def to_yaml(p: ProcessModel) -> str:

@@ -6,7 +6,7 @@ SOFFICE = [
     r"C:\Program Files (x86)\LibreOffice\program\soffice.exe",
 ]
 
-LO_FILTER = {
+FILTERS = {
     "pdf": "pdf:writer_pdf_Export",
     "docx": "docx:MS Word 2007 XML",
     "odt": "odt:writer8",
@@ -19,67 +19,63 @@ LO_FILTER = {
     "odp": "odp:impress8",
 }
 
-TEXT_SRC = {"docx", "doc", "odt", "rtf", "txt"}
-TEXT_TGT = {"pdf", "docx", "odt", "rtf", "txt", "html"}
-SHEET_SRC = {"xlsx", "xls", "csv", "ods"}
-SHEET_TGT = {"pdf", "xlsx", "csv", "html", "txt"}
-SLIDE_SRC = {"pptx", "ppt", "odp"}
-SLIDE_TGT = {"pdf", "pptx", "odp", "html", "txt"}
+MATRIX = {}
 
-MATRIX: dict[str, list[str]] = {}
+text_src = {"docx", "doc", "odt", "rtf", "txt"}
+text_tgt = {"pdf", "docx", "odt", "rtf", "txt", "html"}
+sheet_src = {"xlsx", "xls", "csv", "ods"}
+sheet_tgt = {"pdf", "xlsx", "csv", "html", "txt"}
+slide_src = {"pptx", "ppt", "odp"}
+slide_tgt = {"pdf", "pptx", "odp", "html", "txt"}
 
-for s in TEXT_SRC:
-    MATRIX[s] = sorted(TEXT_TGT - {s})
-for s in SHEET_SRC:
-    MATRIX[s] = sorted(SHEET_TGT - {s})
-for s in SLIDE_SRC:
-    MATRIX[s] = sorted(SLIDE_TGT - {s})
+for s in text_src:
+    MATRIX[s] = sorted(text_tgt - {s})
+for s in sheet_src:
+    MATRIX[s] = sorted(sheet_tgt - {s})
+for s in slide_src:
+    MATRIX[s] = sorted(slide_tgt - {s})
 
 MATRIX["pdf"] = ["docx", "txt"]
 MATRIX["txt"] = ["pdf", "docx", "html"]
 
 
-def allowed_targets(filename: str) -> list[str]:
+def get_targets(filename):
     ext = filename.rsplit(".", 1)[-1].lower()
     return MATRIX.get(ext, [])
 
 
-def _soffice():
+def find_soffice():
     for p in SOFFICE:
         if Path(p).exists():
             return p
     raise RuntimeError("LibreOffice не найден")
 
 
-def _lo(src: Path, ext: str) -> Path:
+def lo_convert(src, ext):
     src = src.resolve()
-    outdir = src.parent.resolve()
+    outdir = src.parent
     out = outdir / (src.stem + "." + ext)
-    spec = LO_FILTER.get(ext, ext)
 
-    proc = subprocess.run(
-        [_soffice(), "--headless", "--convert-to", spec,
+    r = subprocess.run(
+        [find_soffice(), "--headless", "--convert-to", FILTERS.get(ext, ext),
          "--outdir", str(outdir), str(src)],
         timeout=120,
-        stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
     )
-    if proc.returncode != 0:
-        raise RuntimeError(
-            f"LibreOffice exit {proc.returncode}\n"
-            f"stdout: {proc.stdout.decode(errors='replace')}\n"
-            f"stderr: {proc.stderr.decode(errors='replace')}"
-        )
+    if r.returncode != 0:
+        raise RuntimeError(r.stderr.decode(errors="replace"))
     if not out.exists() or out.stat().st_size == 0:
-        raise RuntimeError(f"LibreOffice не создал файл {out.name}")
+        raise RuntimeError("пустой файл на выходе")
     return out
 
 
-def convert(src: Path, name: str, target: str) -> Path:
+def convert(src, name, target):
     ext = name.rsplit(".", 1)[-1].lower()
     target = target.lower()
 
-    if target not in allowed_targets(name):
-        raise ValueError(f"Не поддерживается: {ext} → {target}")
+    if target not in get_targets(name):
+        raise ValueError("так нельзя")
 
     if ext == "pdf" and target == "docx":
         from pdf2docx import Converter
@@ -94,9 +90,8 @@ def convert(src: Path, name: str, target: str) -> Path:
     if ext == "pdf" and target == "txt":
         from pypdf import PdfReader
         out = src.with_suffix(".txt")
-        reader = PdfReader(str(src))
-        out.write_text("\n".join(p.extract_text() or "" for p in reader.pages),
-                       encoding="utf-8")
+        r = PdfReader(str(src))
+        out.write_text("\n".join(p.extract_text() or "" for p in r.pages), encoding="utf-8")
         return out
 
-    return _lo(src, target)
+    return lo_convert(src, target)
